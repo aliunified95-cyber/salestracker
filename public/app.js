@@ -80,7 +80,7 @@ function renderTeam(){
 function userList(){
  document.querySelector('#usersList').innerHTML='<table style="min-width:550px"><thead><tr><th>Username</th><th>Name</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody>'+raw.profiles.map(p=>`<tr><td>${esc(p.username)}</td><td>${esc(p.display_name)}</td><td>${p.role}</td><td>${p.active?'Active':'Disabled'}${p.must_change_pin?' · PIN change required':''}</td><td>${p.username==='AM791'?'Main account':`<button class="btn sm" data-reset="${esc(p.username)}">Reset PIN</button> <button class="btn sm" data-toggle="${esc(p.username)}">${p.active?'Disable':'Enable'}</button>${p.role==='agent'||p.role==='admin'?` <button class="btn sm" data-role="${esc(p.username)}" data-next="${p.role==='agent'?'admin':'agent'}">${p.role==='agent'?'Make admin':'Make agent'}</button>`:''}`}</td></tr>`).join('')+'</tbody></table>';
  document.querySelector('#newRole').disabled=profile.username!=='AM791';
- const wanted=['BF01387','BF01049','BF01525','BF01437','BF01545','BF01539','BF01484','BF01565','BF01278','BF01171','BF01441'];
+ const wanted=['BF01387','BF01149','BF01525','BF01437','BF01545','BF01539','BF01484','BF01565','BF01278','BF01171','BF01441'];
  document.querySelector('#provisionTeam').hidden=profile.username!=='AM791'||wanted.every(u=>raw.profiles.some(p=>p.username===u));
 }
 function fillTeamTarget(){

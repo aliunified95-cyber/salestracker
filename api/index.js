@@ -1,6 +1,6 @@
 import {createHash,randomInt} from 'node:crypto';
 import {missingTagCandidates,reconcileTagStatuses} from './tag-agent-match.js';
-const TEAM_USERS=['BF01387','BF01049','BF01525','BF01437','BF01545','BF01539','BF01484','BF01565','BF01278','BF01171','BF01441'];
+const TEAM_USERS=['BF01387','BF01149','BF01525','BF01437','BF01545','BF01539','BF01484','BF01565','BF01278','BF01171','BF01441'];
 const username=v=>String(v||'').trim().toUpperCase();
 const validName=v=>/^[A-Z0-9_]{3,30}$/.test(v);
 const validPin=v=>/^\d{8,12}$/.test(String(v||''));
