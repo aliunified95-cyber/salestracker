@@ -4,6 +4,8 @@ async function api(route,body){
  const d=await r.json();if(!r.ok)throw new Error(d.error||'Request failed');return d;
 }
 const clone=v=>JSON.parse(JSON.stringify(v));
+// Carry forward the latest configured team ARPU, never a future month's values.
+const effectiveTeamArpu=month=>(raw?.teamArpu||[]).filter(x=>x.month<=month).reduce((latest,x)=>!latest||x.month>latest.month?x:latest,null)?.record;
 function targetImportChanges(text,month,profiles,targets){
  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))throw new Error('Choose a valid month');
  const changes=[],seen=new Set();
@@ -113,7 +115,7 @@ async function start(){
  document.querySelector('#pinDialog').addEventListener('cancel',e=>{if(profile.must_change_pin)e.preventDefault()});
  document.querySelector('#pinForm').onsubmit=async e=>{e.preventDefault();const pin=document.querySelector('#newPin').value;if(pin!==document.querySelector('#confirmPin').value)return document.querySelector('#pinError').textContent='The PINs do not match';try{await api('pin',{currentPin:document.querySelector('#currentPin').value,pin});document.querySelector('#pinForm').reset();document.querySelector('#pinDialog').close();profile.must_change_pin=false;await signedIn(profile);toast('PIN updated')}catch(e){document.querySelector('#pinError').textContent=e.message}};
  document.querySelector('#manageUsers').onclick=()=>{userList();document.querySelector('#usersDialog').showModal()};
- const fillArpu=()=>{const rec=raw.teamArpu?.find(x=>x.month===document.querySelector('#arpuMonth').value)?.record||{};for(const [id,key] of [['arpuPost','postpaidArpu'],['arpuMbb','mbbArpu'],['arpuFiber','fiberArpu'],['arpuHbb','hbbArpu']])document.getElementById(id).value=rec[key]??''};
+ const fillArpu=()=>{const rec=effectiveTeamArpu(document.querySelector('#arpuMonth').value)||{};for(const [id,key] of [['arpuPost','postpaidArpu'],['arpuMbb','mbbArpu'],['arpuFiber','fiberArpu'],['arpuHbb','hbbArpu']])document.getElementById(id).value=rec[key]??''};
  document.querySelector('#bRules').addEventListener('click',()=>{document.querySelector('#arpuMonth').value=view;fillArpu()});document.querySelector('#arpuMonth').onchange=fillArpu;
  document.querySelector('#teamArpuForm').onsubmit=async e=>{e.preventDefault();const unlock=lockMutations();if(!unlock)return;try{await api('team-arpu',{month:document.querySelector('#arpuMonth').value,postpaidArpu:Number(document.querySelector('#arpuPost').value),mbbArpu:Number(document.querySelector('#arpuMbb').value),fiberArpu:Number(document.querySelector('#arpuFiber').value),hbbArpu:Number(document.querySelector('#arpuHbb').value)});await reload();fillArpu();toast('Team ARPU saved')}catch(e){document.querySelector('#arpuError').textContent=e.message}finally{unlock()}};
  document.querySelector('#bTeamTarget').onclick=()=>{document.querySelector('#teamMonth').value=view;fillTeamTarget();document.querySelector('#teamTargetError').textContent='';document.querySelector('#teamTargetDialog').showModal()};
@@ -246,7 +248,7 @@ const ARPU_INPUT={postpaidArpu:'#tPostArpu',hbbArpu:'#tHbbArpu',mbbArpu:'#tMbbAr
 const arpuName=seg=>ARPU_NAME[ARPU_FIELD[seg]];
 const arpuMsg=seg=>`Please set the monthly ARPU for this category before adding an upgrade. Missing: ${arpuName(seg)} ARPU.`;
 /* ARPU always comes from the month of the sale date, not the month being viewed */
-const getArpu=(date,seg)=>(raw.teamArpu?.find(x=>x.month===mKey(date))?.record||(selectedAgent==='all'?raw.targets.find(t=>t.agent_id===raw.sales.find(s=>s.id===editId)?.agent_id&&t.month===mKey(date))?.record:S.targets[mKey(date)])||{})[ARPU_FIELD[seg]];
+const getArpu=(date,seg)=>(effectiveTeamArpu(mKey(date))||(selectedAgent==='all'?raw.targets.find(t=>t.agent_id===raw.sales.find(s=>s.id===editId)?.agent_id&&t.month===mKey(date))?.record:S.targets[mKey(date)])||{})[ARPU_FIELD[seg]];
 function upCalc(){
   const seg=$('#fSeg').value,d=$('#fDate').value,pr=parseFloat($('#fPrev').value),nx=parseFloat($('#fNext').value),arpu=seg&&d?getArpu(d,seg):undefined;
   const o=editId&&S.sales.find(x=>x.id===editId);
