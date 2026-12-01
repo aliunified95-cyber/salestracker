@@ -20,17 +20,53 @@ function attachEnhancements(){
 }
 attachEnhancements();
 const originalRenderTeam=renderTeam;
+let teamSort={index:0,direction:1,active:false};
+const teamColumns=['Agent','Sales','Postpaid points / target','Postpaid %','Broadband points / target','Broadband %','Total points','Total achievement','Gap to 75% (pp)','Month-end run rate'];
+const teamTable=document.querySelector('#teamTable');
+const teamColor=v=>v===null?'':v<75?'var(--red)':v<100?'var(--amb)':'var(--grn)';
+const teamPercent=v=>'<span style="color:'+teamColor(v)+'">'+percent(v)+'</span>';
+function teamValues(sales,t){
+ const m=monthMetrics(sales,t);
+ return {m,forecast:m.rate?pm.weightedAchievement(m.rate.postpaidProjected,t.postpaid,m.rate.broadbandProjected,t.broadband):null,postPct:pm.achievement(m.post,t.postpaid),bbPct:pm.achievement(m.bb,t.broadband),count:sales.length,t};
+}
+function teamCells(r){
+ const {m,forecast,postPct,bbPct,count,t}=r;
+ return [count,f(m.post)+' / '+esc(t.postpaid??'—'),teamPercent(postPct),f(m.bb)+' / '+esc(t.broadband??'—'),teamPercent(bbPct),f(pm.points(m.post,m.bb)), '<b>'+teamPercent(m.score)+'</b>',m.gap===null?'—':f(m.gap)+' pp',teamPercent(forecast)+(m.rate?.live?'<small class="sub team-forecast">Forecast</small>':'')].map(v=>'<td>'+v+'</td>').join('');
+}
 renderTeam=function(){
  originalRenderTeam();
  const agents=raw.profiles.filter(p=>['agent','admin'].includes(p.role));
- const body=agents.map(p=>{
-  const sales=raw.sales.filter(s=>s.agent_id===p.id&&mKey(s.record.date)===view).map(s=>s.record);
+ const ids=new Set(agents.map(p=>p.id));
+ const monthRows=raw.sales.filter(s=>ids.has(s.agent_id)&&mKey(s.record.date)===view);
+ const rows=agents.map(p=>{
+  const sales=monthRows.filter(s=>s.agent_id===p.id).map(s=>s.record);
   const t=raw.targets.find(t=>t.agent_id===p.id&&t.month===view)?.record||{};
-  const m=monthMetrics(sales,t),forecast=m.rate?pm.weightedAchievement(m.rate.postpaidProjected,t.postpaid,m.rate.broadbandProjected,t.broadband):null;
-  return `<tr><td><button class="btn sm" data-agent="${esc(p.id)}">${esc(p.display_name)}</button><small class="sub"> ${esc(p.username)}</small></td><td>${sales.length}</td><td>${f(m.post)} / ${t.postpaid??'—'}</td><td>${percent(pm.achievement(m.post,t.postpaid))}</td><td>${f(m.bb)} / ${t.broadband??'—'}</td><td>${percent(pm.achievement(m.bb,t.broadband))}</td><td>${f(pm.points(m.post,m.bb))}</td><td><b>${percent(m.score)}</b></td><td>${m.gap===null?'—':f(m.gap)+' pp'}</td><td>${percent(forecast)} ${m.rate?.live?'<small class="sub">forecast</small>':''}</td></tr>`;
+  const r=teamValues(sales,t);
+  return {p,r,sort:[p.display_name,r.count,r.m.post,r.postPct,r.m.bb,r.bbPct,pm.points(r.m.post,r.m.bb),r.m.score,r.m.gap,r.forecast]};
+ });
+ if(teamSort.active)rows.sort((a,b)=>{
+  const x=a.sort[teamSort.index],y=b.sort[teamSort.index];
+  if(x==null||y==null)return x==null?(y==null?0:1):-1;
+  const result=typeof x==='string'?String(x).localeCompare(String(y)):x-y;
+  return result*teamSort.direction;
+ });
+ const header=teamColumns.map((label,i)=>{
+  const active=teamSort.active&&i===teamSort.index;
+  return '<th scope="col" aria-sort="'+(active?(teamSort.direction===1?'ascending':'descending'):'none')+'"><button type="button" class="team-sort" data-team-sort="'+i+'">'+label+(active?(teamSort.direction===1?' ↑':' ↓'):'')+'</button></th>';
  }).join('');
- document.querySelector('#teamTable').innerHTML='<table class="enhanced-team"><thead><tr><th>Agent</th><th>Sales</th><th>Postpaid points / target</th><th>Postpaid %</th><th>Broadband points / target</th><th>Broadband %</th><th>Total sales points</th><th>Total achievement</th><th>Remaining to 75%</th><th>Month-end run rate</th></tr></thead><tbody>'+(body||'<tr><td colspan="10" class="empty">No agent accounts.</td></tr>')+'</tbody></table>';
+ const body=rows.map(({p,r})=>'<tr><th scope="row"><button type="button" class="btn sm team-agent" data-agent="'+esc(p.id)+'">'+esc(p.display_name)+'</button><small class="sub team-agent-id">'+esc(p.username)+'</small></th>'+teamCells(r)+'</tr>').join('');
+ const target=teamTargetFor(view,raw.profiles,raw.targets,raw.teamTargets).target;
+ const totals=teamValues(monthRows.map(s=>s.record),target);
+ teamTable.innerHTML='<table class="enhanced-team" aria-label="Team overview"><colgroup><col style="width:18%"><col style="width:5%"><col style="width:11%"><col style="width:8%"><col style="width:11%"><col style="width:8%"><col style="width:8%"><col style="width:10%"><col style="width:10%"><col style="width:11%"></colgroup><thead><tr>'+header+'</tr></thead><tbody>'+(body||'<tr><td colspan="10" class="empty">No agent accounts.</td></tr>')+'</tbody>'+(rows.length?'<tfoot><tr><th scope="row">Team total<small class="sub team-agent-id">Configured team targets</small></th>'+teamCells(totals)+'</tr></tfoot>':'')+'</table>';
 };
+teamTable.addEventListener('click',e=>{
+ const button=e.target.closest('[data-team-sort]');
+ if(!button)return;
+ const index=Number(button.dataset.teamSort);
+ teamSort={index,direction:teamSort.active&&teamSort.index===index?-teamSort.direction:index===0?1:-1,active:true};
+ renderTeam();
+ teamTable.querySelector('[data-team-sort="'+index+'"]')?.focus();
+});
 function updateRunRate(m,t){
  const panel=document.querySelector('#runRatePanel'),rate=m.rate;
  if(!rate){panel.innerHTML='<h2>Month-end run rate</h2><p class="sub">Forecast available only for the current and completed months.</p>';return}
