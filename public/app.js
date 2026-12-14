@@ -47,6 +47,7 @@ function applyView(){
  document.querySelector('#bImportTargets').hidden=!manager||!all;
  document.querySelector('#bTarget').disabled=all;document.querySelector('#bNew').disabled=all;
  document.querySelector('#pageTitle').textContent=all?'Team performance · AM791':selectedAgent===profile.id?'My performance':(raw.profiles.find(p=>p.id===selectedAgent)?.display_name||'Agent')+' · Performance';
+ if(!document.querySelector('#usersPage')?.hidden){document.querySelector('#pageTitle').textContent='Manage users';document.querySelector('#sub').textContent='Account administration · AM791 only'}
  document.querySelector('#accountName').textContent=profile.username+' · '+profile.role;
  document.querySelector('#app').classList.toggle('team-view',all);
  render();
