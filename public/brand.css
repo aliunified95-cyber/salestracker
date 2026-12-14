@@ -118,3 +118,6 @@ input:focus,select:focus{outline:2px solid #c4b5fd;border-color:var(--p2)}
 #teamTable table.enhanced-team td:before{content:none}
 #teamTable table.enhanced-team tbody tr:hover td{background:#faf8fa}
 #teamTable table.enhanced-team td.empty{text-align:center;position:static}
+
+/* Exclusive AM791 account management screen */
+.user-page{display:grid;gap:18px}.user-page[hidden]{display:none}.user-page .card{margin:0}.user-filters{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}.user-filters input{min-width:240px;flex:1}.user-filters input,.user-filters select{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:white}.user-page #usersList{overflow-x:auto}.user-page #usersList table{width:100%;border-collapse:collapse;min-width:750px}.user-page #usersList th,.user-page #usersList td{padding:11px;border-bottom:1px solid var(--line);text-align:left}.user-page #usersList th{background:#f7f4fb}.user-create-card form{max-width:800px}
