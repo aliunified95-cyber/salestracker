@@ -14,7 +14,7 @@ async function request(profile, action) {
   let body=[];
   if(url.endsWith('/auth/v1/user'))body={id:profile.id};
   if(url.includes('/rest/v1/tracker_profiles?id='))body=[profile];
-  if(url.includes('/rest/v1/tracker_profiles?username='))body=[{id:'target-user',username:'BF01613',display_name:'Mahdi Alasafra',role:'agent',active:true}];
+  if(url.includes('/rest/v1/tracker_profiles?username='))body=[{id:url.includes('AM791')?'owner-id':'target-user',username:url.includes('AM791')?'AM791':'BF01613',display_name:'Mahdi Alasafra',role:url.includes('AM791')?'manager':'agent',active:true}];
   if(url.includes('/rpc/tracker_attempt'))body=true;
   if(url.includes('/auth/v1/admin/users')&&options.method==='POST')body={id:'new-user'};
   return{ok:true,json:async()=>body};
@@ -36,6 +36,5 @@ test('AM791 can manage agent access but cannot modify the protected AM791 accoun
  const toggle=await request(profile,{action:'toggle',username:'BF01613'});
  assert.equal(toggle.res.statusCode,200);
  const self=await request(profile,{action:'toggle',username:'AM791'});
- // The fake profile endpoint returns BF01613, so this assertion only checks routing to the service.
- assert.equal(self.res.statusCode,200);
+ assert.equal(self.res.statusCode,403);
 });
