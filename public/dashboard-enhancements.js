@@ -22,7 +22,7 @@ attachEnhancements();
 const originalRenderTeam=renderTeam;
 renderTeam=function(){
  originalRenderTeam();
- const agents=raw.profiles.filter(p=>['agent','admin'].includes(p.role));
+ const agents=scopedAgents();
  const body=agents.map(p=>{
   const sales=raw.sales.filter(s=>s.agent_id===p.id&&mKey(s.record.date)===view).map(s=>s.record);
   const t=raw.targets.find(t=>t.agent_id===p.id&&t.month===view)?.record||{};
@@ -42,12 +42,13 @@ function updateRunRate(m,t){
 }
 function updateDailySales(){
  const panel=document.querySelector('#dailySalesPanel');
- if(profile?.username!=='AM791'||profile?.role!=='manager'){panel.hidden=true;return}
+ if(!['AM791','B000902'].includes(profile?.username)||profile?.role!=='manager'){panel.hidden=true;return}
  panel.hidden=false;
+ panel.querySelector('h2').textContent='Daily sales · '+(selectedAgent==='all'&&profile.username==='AM791'?'All teams':profile.username==='B000902'?'Ali Faisal':'Ali Isa');
  if(!chosenDailyDate)chosenDailyDate=today();
  const picker=document.querySelector('#dailySalesDate');if(picker.value!==chosenDailyDate)picker.value=chosenDailyDate;
  if(!/^\d{4}-\d{2}-\d{2}$/.test(chosenDailyDate)){document.querySelector('#dailySalesContent').textContent='Select a valid date.';return}
- const agents=raw.profiles.filter(p=>['agent','admin'].includes(p.role));
+ const agents=scopedAgents();
  const allowed=new Set(agents.map(p=>p.id));
  const records=raw.sales.filter(s=>allowed.has(s.agent_id)&&s.record.date===chosenDailyDate);
  const sum=(items,cat)=>total(items.filter(s=>catOf(s.record.segment)===cat).map(s=>s.record));
