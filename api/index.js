@@ -82,14 +82,14 @@ export default async function handler(req,res){
    }
    return res.status(200).json({profiles,sales,targets,rules,teamTargets,teamArpu,tagStatuses:verifiedTagStatuses||[],tagReady:tagStatuses!==null});
   }
-  if(route==='team-arpu'&&post){if(!['manager','admin'].includes(profile.role))return res.status(403).json({error:'Rules access required'});if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(b.month))throw new Error('Choose a valid month');const record={};for(const k of ['postpaidArpu','mbbArpu','fiberArpu','hbbArpu']){if(typeof b[k]!=='number'||!Number.isFinite(b[k])||b[k]<=0)throw new Error('Enter a value above zero for each ARPU');record[k]=b[k]}await sb('/rest/v1/tracker_team_arpu?on_conflict=month',{method:'POST',token,body:{month:b.month,record},prefer:'resolution=merge-duplicates,return=representation'});return res.status(200).json({ok:true})}
+  if(route==='team-arpu'&&post){if(profile.username!=='AM791')return res.status(403).json({error:'Only AM791 can manage shared sales rules and ARPU'});if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(b.month))throw new Error('Choose a valid month');const record={};for(const k of ['postpaidArpu','mbbArpu','fiberArpu','hbbArpu']){if(typeof b[k]!=='number'||!Number.isFinite(b[k])||b[k]<=0)throw new Error('Enter a value above zero for each ARPU');record[k]=b[k]}await sb('/rest/v1/tracker_team_arpu?on_conflict=month',{method:'POST',token,body:{month:b.month,record},prefer:'resolution=merge-duplicates,return=representation'});return res.status(200).json({ok:true})}
   if(route==='team-target'&&post){
    if(profile.role!=='manager')return res.status(403).json({error:'Manager access required'});
    if(!['sum','manual'].includes(b.mode))return res.status(400).json({error:'Choose combined or custom team targets'});
-   const owner=(await sb('/rest/v1/tracker_profiles?username=eq.AM791&select=id',{token}))[0];if(!owner)throw new Error('Main team owner not found');
+   if(!['AM791','B000902'].includes(profile.username))return res.status(403).json({error:'Team leader access required'});const owner=profile;
    if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(b.month))throw new Error('Choose a valid month');
    const record=b.mode==='sum'?{mode:'sum'}:{mode:'manual',postpaid:b.postpaid,broadband:b.broadband};
-   await sb('/rest/v1/tracker_team_targets?on_conflict=month',{method:'POST',token,body:{month:b.month,owner_id:owner.id,record},prefer:'resolution=merge-duplicates,return=representation'});
+   await sb('/rest/v1/tracker_team_targets?on_conflict=month,owner_id',{method:'POST',token,body:{month:b.month,owner_id:owner.id,record},prefer:'resolution=merge-duplicates,return=representation'});
    return res.status(200).json({ok:true});
   }
   if(route==='provision-team'&&post){
