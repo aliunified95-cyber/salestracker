@@ -7,7 +7,7 @@
  const tagFor=(id,map)=>map.get(id)||'NA';
  const isManagerOwner=()=>profile?.username==='AM791'&&profile?.role==='manager';
  const activeSales=()=>raw?.sales?.filter(r=>{
-   if(selectedAgent==='all')return raw.profiles.some(p=>p.id===r.agent_id&&['agent','admin'].includes(p.role));
+   if(isAggregateView())return scopedAgents().some(p=>p.id===r.agent_id);
    return r.agent_id===selectedAgent;
  })||[];
  const scopeSales=(type='all',onlyNo=false)=>{
